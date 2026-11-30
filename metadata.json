@@ -1,0 +1,8 @@
+{
+  "name": "MyWrite",
+  "description": "A guided 5-step English writing app for Korean university students (CEFR A2-B1) with one-point coaching from Milo and adaptive scaffolding.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

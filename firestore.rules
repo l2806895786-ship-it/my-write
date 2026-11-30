@@ -1,0 +1,128 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Reusable Hardened Primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isTeacher() {
+      return isVerifiedUser() && request.auth.token.email == 'l2806895786@gmail.com';
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidLevel(level) {
+      return level is int && level >= 1 && level <= 3;
+    }
+
+    function isValidKeywords(arr) {
+      return arr is list
+        && arr.size() <= 15
+        && (arr.size() == 0 || (arr[0] is string && arr[0].size() <= 60));
+    }
+
+    function isValidStudentProfile(data) {
+      return data.keys().hasAll(['uid', 'currentLevel', 'completedCount', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'currentLevel', 'completedCount', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.uid == request.auth.uid
+        && isValidLevel(data.currentLevel)
+        && data.completedCount is int && data.completedCount >= 0 && data.completedCount <= 10000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidWritingRecord(data) {
+      return data.keys().hasAll([
+          'studentUid', 'studentName', 'studentEmail', 'topicId', 'topicTitle',
+          'cefrLevel', 'writingLevel', 'nextRecommendedLevel', 'planNotes',
+          'selectedKeywords', 'firstDraft', 'finalText', 'aiPraise', 'aiFix',
+          'aiQuestion', 'aiTargetExcerpt', 'hintsUsed', 'hintLevelReached',
+          'reflectionChanged', 'reflectionLearned', 'reflectionAiHelp', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'studentUid', 'studentName', 'studentEmail', 'topicId', 'topicTitle',
+          'cefrLevel', 'writingLevel', 'nextRecommendedLevel', 'planNotes',
+          'selectedKeywords', 'firstDraft', 'finalText', 'aiPraise', 'aiFix',
+          'aiQuestion', 'aiTargetExcerpt', 'hintsUsed', 'hintLevelReached',
+          'reflectionChanged', 'reflectionLearned', 'reflectionAiHelp', 'createdAt'
+        ])
+        && isValidId(data.studentUid)
+        && data.studentUid == request.auth.uid
+        && data.studentName is string && data.studentName.size() >= 1 && data.studentName.size() <= 100
+        && data.studentEmail is string && data.studentEmail.size() >= 3 && data.studentEmail.size() <= 200
+        && data.studentEmail == request.auth.token.email
+        && isValidId(data.topicId) && data.topicId.size() <= 64
+        && data.topicTitle is string && data.topicTitle.size() >= 1 && data.topicTitle.size() <= 120
+        && data.cefrLevel in ['A2', 'A2-B1', 'B1']
+        && isValidLevel(data.writingLevel)
+        && isValidLevel(data.nextRecommendedLevel)
+        && data.planNotes is string && data.planNotes.size() <= 2000
+        && isValidKeywords(data.selectedKeywords)
+        && data.firstDraft is string && data.firstDraft.size() >= 1 && data.firstDraft.size() <= 5000
+        && data.finalText is string && data.finalText.size() >= 1 && data.finalText.size() <= 5000
+        && data.aiPraise is string && data.aiPraise.size() <= 500
+        && data.aiFix is string && data.aiFix.size() <= 500
+        && data.aiQuestion is string && data.aiQuestion.size() <= 500
+        && data.aiTargetExcerpt is string && data.aiTargetExcerpt.size() <= 500
+        && data.hintsUsed is int && data.hintsUsed >= 0 && data.hintsUsed <= 3
+        && data.hintLevelReached is int && data.hintLevelReached >= 0 && data.hintLevelReached <= 3
+        && data.reflectionChanged is string && data.reflectionChanged.size() <= 1500
+        && data.reflectionLearned is string && data.reflectionLearned.size() <= 1500
+        && data.reflectionAiHelp is string && data.reflectionAiHelp.size() <= 1500
+        && data.createdAt is timestamp;
+    }
+
+    match /studentProfiles/{userId} {
+      allow get: if isVerifiedUser() && isValidId(userId) && (userId == request.auth.uid || isTeacher());
+      allow list: if isTeacher();
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && userId == request.auth.uid
+        && isValidStudentProfile(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && userId == request.auth.uid
+        && isValidStudentProfile(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['currentLevel', 'completedCount', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    match /writingRecords/{recordId} {
+      allow get: if isVerifiedUser() && isValidId(recordId) && (existing().studentUid == request.auth.uid || isTeacher());
+      allow list: if isVerifiedUser() && (resource.data.studentUid == request.auth.uid || isTeacher());
+      allow create: if isVerifiedUser()
+        && isValidId(recordId)
+        && isValidWritingRecord(incoming())
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if false;
+    }
+  }
+}

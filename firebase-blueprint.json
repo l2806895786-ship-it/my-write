@@ -1,0 +1,190 @@
+{
+  "entities": {
+    "StudentProfile": {
+      "title": "StudentProfile",
+      "description": "Stores a student's adaptive writing level and completion count.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the student.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "currentLevel": {
+          "type": "integer",
+          "description": "Adaptive writing scaffolding level (1 = Guided, 2 = Keyword, 3 = Independent)."
+        },
+        "completedCount": {
+          "type": "integer",
+          "description": "Number of completed writing sessions."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": ["uid", "currentLevel", "completedCount", "createdAt", "updatedAt"]
+    },
+    "WritingRecord": {
+      "title": "WritingRecord",
+      "description": "Immutable learning record saved when a student finishes Step 5 of MyWrite.",
+      "type": "object",
+      "properties": {
+        "studentUid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the student.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "studentName": {
+          "type": "string",
+          "description": "Display name of the student.",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "studentEmail": {
+          "type": "string",
+          "description": "Verified email of the student.",
+          "minLength": 3,
+          "maxLength": 200
+        },
+        "topicId": {
+          "type": "string",
+          "description": "Identifier of the writing topic.",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "topicTitle": {
+          "type": "string",
+          "description": "Title of the writing topic.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "cefrLevel": {
+          "type": "string",
+          "description": "Target CEFR proficiency level.",
+          "enum": ["A2", "A2-B1", "B1"],
+          "maxLength": 16
+        },
+        "writingLevel": {
+          "type": "integer",
+          "description": "Scaffolding level used during this writing task (1, 2, or 3)."
+        },
+        "nextRecommendedLevel": {
+          "type": "integer",
+          "description": "Recommended scaffolding level for the next task (1, 2, or 3)."
+        },
+        "planNotes": {
+          "type": "string",
+          "description": "Student notes from Step 1 Plan.",
+          "maxLength": 2000
+        },
+        "selectedKeywords": {
+          "type": "array",
+          "description": "Keywords collected during Step 1 Plan (max 15)."
+        },
+        "firstDraft": {
+          "type": "string",
+          "description": "Student's original draft from Step 2.",
+          "minLength": 1,
+          "maxLength": 5000
+        },
+        "finalText": {
+          "type": "string",
+          "description": "Student's final revised paragraph from Step 4/5.",
+          "minLength": 1,
+          "maxLength": 5000
+        },
+        "aiPraise": {
+          "type": "string",
+          "description": "Milo AI coach praise message.",
+          "maxLength": 500
+        },
+        "aiFix": {
+          "type": "string",
+          "description": "Milo AI coach single fix focus.",
+          "maxLength": 500
+        },
+        "aiQuestion": {
+          "type": "string",
+          "description": "Milo AI coach guiding question.",
+          "maxLength": 500
+        },
+        "aiTargetExcerpt": {
+          "type": "string",
+          "description": "Excerpt highlighted for revision.",
+          "maxLength": 500
+        },
+        "hintsUsed": {
+          "type": "integer",
+          "description": "Number of hints used (0 to 3)."
+        },
+        "hintLevelReached": {
+          "type": "integer",
+          "description": "Highest hint ladder step reached (0 to 3)."
+        },
+        "reflectionChanged": {
+          "type": "string",
+          "description": "Student answer to 'What did I change?'.",
+          "maxLength": 1500
+        },
+        "reflectionLearned": {
+          "type": "string",
+          "description": "Student answer to 'What did I learn?'.",
+          "maxLength": 1500
+        },
+        "reflectionAiHelp": {
+          "type": "string",
+          "description": "Student answer to 'What did AI help me with?'.",
+          "maxLength": 1500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        }
+      },
+      "required": [
+        "studentUid",
+        "studentName",
+        "studentEmail",
+        "topicId",
+        "topicTitle",
+        "cefrLevel",
+        "writingLevel",
+        "nextRecommendedLevel",
+        "planNotes",
+        "selectedKeywords",
+        "firstDraft",
+        "finalText",
+        "aiPraise",
+        "aiFix",
+        "aiQuestion",
+        "aiTargetExcerpt",
+        "hintsUsed",
+        "hintLevelReached",
+        "reflectionChanged",
+        "reflectionLearned",
+        "reflectionAiHelp",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/studentProfiles/{userId}": {
+      "schema": { "$ref": "#/entities/StudentProfile" },
+      "description": "Per-student adaptive scaffolding level profile."
+    },
+    "/writingRecords/{recordId}": {
+      "schema": { "$ref": "#/entities/WritingRecord" },
+      "description": "Student writing learning records, readable only by the owning student or the instructor email."
+    }
+  }
+}
